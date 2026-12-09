@@ -145,7 +145,7 @@
         "ID7"
       ],
       "requires": {
-        "adam-carlogs-d": "0.1.0",
+        "adam-carlogs-d": "0.2.0",
         "idrive7-renderd": "2.1.7",
         "mgu-inputgate": "1.0.0"
       },
@@ -157,7 +157,9 @@
         "sdk": "vendor/pinguinooo-idrive7-apps/oap-sdk",
         "output": "vendor/pinguinooo-idrive7-apps/dist/{id}@{version}.tgz",
         "shared": [
-          "vendor/pinguinooo-idrive7-apps/kit"
+          "vendor/pinguinooo-idrive7-apps/kit/runtime",
+          "vendor/pinguinooo-idrive7-apps/kit/platform",
+          "vendor/pinguinooo-idrive7-apps/kit/tools"
         ]
       }
     },
@@ -170,8 +172,15 @@
       "id": "adam_mtrack",
       "kind": "app",
       "path": "vendor/pinguinooo-idrive7-apps/apps/adam_mtrack",
-      "title": "M Track Cluster",
-      "description": "An M Track style cover on the instrument cluster in Sport+: bar tachs to 7,000 rpm, gear and mph, side panels, shift-light slats. Off until you turn it on",
+      "manifest": "app.json",
+      "icon": "icon.png",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "idrive7-renderd": "2.1.7",
+        "mgu-inputgate": "1.0.0"
+      },
       "build": {
         "python": "vendor/pinguinooo-idrive7-apps/kit/tools/build.py",
         "args": [
@@ -180,23 +189,25 @@
         "sdk": "vendor/pinguinooo-idrive7-apps/oap-sdk",
         "output": "vendor/pinguinooo-idrive7-apps/dist/{id}@{version}.tgz",
         "shared": [
-          "vendor/pinguinooo-idrive7-apps/kit"
+          "vendor/pinguinooo-idrive7-apps/kit/runtime",
+          "vendor/pinguinooo-idrive7-apps/kit/platform",
+          "vendor/pinguinooo-idrive7-apps/kit/tools"
         ]
-      },
-      "requires": {
-        "idrive7-renderd": "2.1.7",
-        "mgu-inputgate": "1.0.0"
-      },
-      "mguHmi": [
-        "ID7"
-      ]
+      }
     },
     {
       "id": "adam_shiftlights",
       "kind": "app",
       "path": "vendor/pinguinooo-idrive7-apps/apps/adam_shiftlights",
-      "title": "Shift Lights",
-      "description": "RPM shift lights on the instrument cluster and HUD, with per-drive-mode thresholds and a cold-engine limit",
+      "manifest": "app.json",
+      "icon": "icon.png",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "idrive7-renderd": "2.1.7",
+        "mgu-inputgate": "1.0.0"
+      },
       "build": {
         "python": "vendor/pinguinooo-idrive7-apps/kit/tools/build.py",
         "args": [
@@ -205,23 +216,25 @@
         "sdk": "vendor/pinguinooo-idrive7-apps/oap-sdk",
         "output": "vendor/pinguinooo-idrive7-apps/dist/{id}@{version}.tgz",
         "shared": [
-          "vendor/pinguinooo-idrive7-apps/kit"
+          "vendor/pinguinooo-idrive7-apps/kit/runtime",
+          "vendor/pinguinooo-idrive7-apps/kit/platform",
+          "vendor/pinguinooo-idrive7-apps/kit/tools"
         ]
-      },
-      "requires": {
-        "idrive7-renderd": "2.1.7",
-        "mgu-inputgate": "1.0.0"
-      },
-      "mguHmi": [
-        "ID7"
-      ]
+      }
     },
     {
       "id": "adam_vitals",
       "kind": "app",
       "path": "vendor/pinguinooo-idrive7-apps/apps/adam_vitals",
-      "title": "Engine Vitals",
-      "description": "Boost, power, torque, gear, oil, coolant and transmission temperatures, with a warm-up guide and turbo cool-down",
+      "manifest": "app.json",
+      "icon": "icon.png",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "idrive7-renderd": "2.1.7",
+        "mgu-inputgate": "1.0.0"
+      },
       "build": {
         "python": "vendor/pinguinooo-idrive7-apps/kit/tools/build.py",
         "args": [
@@ -230,16 +243,11 @@
         "sdk": "vendor/pinguinooo-idrive7-apps/oap-sdk",
         "output": "vendor/pinguinooo-idrive7-apps/dist/{id}@{version}.tgz",
         "shared": [
-          "vendor/pinguinooo-idrive7-apps/kit"
+          "vendor/pinguinooo-idrive7-apps/kit/runtime",
+          "vendor/pinguinooo-idrive7-apps/kit/platform",
+          "vendor/pinguinooo-idrive7-apps/kit/tools"
         ]
-      },
-      "requires": {
-        "idrive7-renderd": "2.1.7",
-        "mgu-inputgate": "1.0.0"
-      },
-      "mguHmi": [
-        "ID7"
-      ]
+      }
     },
     {
       "id": "gear_cluster",
