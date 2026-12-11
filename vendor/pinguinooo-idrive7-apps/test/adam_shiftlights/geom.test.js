@@ -42,9 +42,10 @@ module.exports = [
         // 0.4.3: the HUD bar is the cluster's Large M slats design (Adam: "look the same it looks on the IC") at 0.9 of its size,
         // centred on x 400, its base 8 px over the bracket (y 144); only the glow stays the HUD's own (13 px)
         const H = cfg.hudStyles.bar, C = cfg.clusterStyles.large;
-        ['palette', 'reds', 'fill', 'lean', 'perSide', 'centre', 'dim'].forEach((k) => assert.strictEqual(H[k], C[k], 'hud ' + k));
+        ['palette', 'reds', 'fill', 'lean', 'perSide', 'centre'].forEach((k) => assert.strictEqual(H[k], C[k], 'hud ' + k));
         ['slat', 'pitch', 'inner', 'h', 'shear'].forEach((k) => near(H[k], C[k] * 0.9, 1e-9, 'hud ' + k + ' = 0.9 x the cluster\'s'));
-        assert.deepStrictEqual([H.cx, H.cy + H.h / 2, H.glow, H.idle], [400, 144, 13, true]);
+        // 0.4.7 (Adam: "not show them until that light turns on for rpm"): dim 0, no idle: an unlit HUD slat is not drawn
+        assert.deepStrictEqual([H.cx, H.cy + H.h / 2, H.glow, H.dim, H.idle], [400, 144, 13, 0, undefined]);
         const s = bar('stock'), xs = (side) => s.polys.filter((p) => (p.pts[0][0] < 960) === (side < 0)).map((p) => p.pts.map((q) => q[0]));
         const span = (a) => [Math.min.apply(null, [].concat.apply([], a)), Math.max.apply(null, [].concat.apply([], a))];
         span(xs(-1)).forEach((v, i) => near(v, [714.7, 805.3][i], 0.05, 'stock left'));
@@ -162,14 +163,14 @@ module.exports = [
     ['Bar only: exactly one slats layer, no bracket, no gear', () => {
         const sp = hudSpecs('bar');
         assert.deepStrictEqual(sp.map((s) => s.role), ['slats']);
-        assert.ok(sp[0].geom.style.idle, 'the HUD bar shows at idle');
+        assert.ok(sp[0].geom.style.dim === 0 && !sp[0].geom.style.idle, 'Bar only: unlit slats not drawn');
     }],
     ['large vs small: the bracket does not move (same rect, origin, gear); small is the same slat bar at 70 %, no cells', () => {
         const lg = hudSpecs('large'), sm = hudSpecs('classic');
         const br = (sp) => sp.filter((s) => s.role === 'bracketImg')[0].geom;
         assert.deepStrictEqual([br(lg).rect, br(lg).origin, br(lg).gear], [br(sm).rect, br(sm).origin, br(sm).gear]);
         assert.deepStrictEqual([lg.map((s) => s.role), sm.map((s) => s.role)], [['slats', 'bracketImg', 'bracketFill'], ['slats', 'bracketImg', 'bracketFill']]);
-        assert.deepStrictEqual([sm[0].geom.style.palette, sm[0].geom.style.idle], [cfg.hudStyles.bar.palette, true], 'the HUD bar\'s slats, unlit ones showing at idle');
+        assert.deepStrictEqual([sm[0].geom.style.palette, sm[0].geom.style.dim, sm[0].geom.style.idle], [cfg.hudStyles.bar.palette, 0, undefined], 'the HUD bar\'s slats, unlit ones not drawn');
         near(sm[0].geom.dims.h, lg[0].geom.dims.h * 0.7, 1e-9, 'small bar height');
         assert.ok(sm.concat(lg).every((s) => s.cells === undefined && s.flash === undefined), 'no cells, no per-style flash flag');
     }],
@@ -193,5 +194,79 @@ module.exports = [
         const w2 = [], s2 = G.layersFor(cfg, 'hud', sel('large', 'bracket', 100, 120, 60, 0), (w) => w2.push(w));
         assert.deepStrictEqual(w2, []);   // the bracket alone fits at 120 % moved 60 px
         assert.ok(s2[0].rect.x > hudSpecs('bracket', 120)[0].rect.x);
+    }],
+    // ---- 0.4.7: the gauges ----
+    ['0.4.7 gauges: the column (both gauges and the mark) lies inside the visible box at all 1,638 Size x Move steps in Large, Small and Bracket', () => {
+        const V = cfg.hud.visible, on = { boost: true, oil: true, soak: true };
+        let n = 0, worst = { x1: 0, y1: 0, y0: 999 };
+        ['large', 'classic', 'bracket'].forEach((style) => cfg.sizeSteps.forEach((size) => cfg.nudge.x.forEach((x) => cfg.nudge.y.forEach((y) => {
+            const l = G.hudLayout(cfg, { style, size, x, y, barX: 0, gauges: on }, () => {}), g = l.gauges;
+            const l0 = G.hudLayout(cfg, { style, size, x, y, barX: 0 }, () => {});
+            assert.deepStrictEqual([l.size, l.x, l.y], [l0.size, l0.x, l0.y], 'the gauges never change the size or move used (not part of fits)');
+            assert.ok(g, style + ' ' + size + ' ' + x + ' ' + y);
+            const i = g.ink, m = g.mark;
+            assert.ok(i.x0 >= V.x0 && i.y0 >= V.y0 && i.x1 <= V.x1 && i.y1 <= V.y1, style + ' ' + size + ' ' + x + ' ' + y + ': ' + JSON.stringify(i));
+            assert.ok(m.x >= V.x0 && m.y >= V.y0 && m.x + m.w <= V.x1 + 1 && m.y + m.h <= V.y1 + 1, 'mark box ' + JSON.stringify(m));
+            ['boost', 'oil'].forEach((b) => assert.ok(g.bars[b].x0 >= i.x0 && g.bars[b].x1 <= i.x1 && g.bars[b].y0 >= i.y0 && g.bars[b].y1 <= i.y1, b));
+            worst = { x1: Math.max(worst.x1, i.x1), y1: Math.max(worst.y1, i.y1), y0: Math.min(worst.y0, i.y0) };
+            n++;
+        }))));
+        assert.strictEqual(n, 3 * 1638);
+        assert.strictEqual(cfg.sizeSteps.length * cfg.nudge.x.length * cfg.nudge.y.length, 1638);
+        // the margins the design promised (ink right edge 735.x, bottom 389.x at 120 %, X +100, Y +60)
+        assert.ok(worst.x1 <= 737 && worst.y1 <= 389.9, JSON.stringify(worst));
+    }],
+    ['0.4.7 gauges: identical in Large, Small and Bracket; none in Bar only or with all three toggles off; a toggle off leaves the other slots put', () => {
+        const on = { boost: true, oil: true, soak: true }, at = (style, g) => G.hudLayout(cfg, { style, size: 110, x: -80, y: 60, barX: 0, gauges: g }, () => {}).gauges;
+        const L0 = at('large', on);
+        ['classic', 'bracket'].forEach((st) => assert.deepStrictEqual(JSON.stringify(at(st, on)), JSON.stringify(L0), st));
+        assert.strictEqual(at('bar', on), null);
+        assert.strictEqual(at('large', { boost: false, oil: false, soak: false }), null);
+        assert.strictEqual(at('large', undefined), null, 'no toggles read (older callers): no gauges');
+        const oilOnly = at('large', { boost: false, oil: true, soak: false });
+        assert.deepStrictEqual([oilOnly.bars.boost, oilOnly.mark], [null, null]);
+        assert.deepStrictEqual(oilOnly.bars.oil, L0.bars.oil, 'the oil bar does not move');
+        const soakOnly = at('large', { boost: false, oil: false, soak: true });
+        assert.deepStrictEqual([soakOnly.fill, soakOnly.mark], [null, L0.mark]);
+    }],
+    ['0.4.7 layersFor: the gauges image (z 3) and fill (z 4) after 0.4.6\'s layers, in the HUD only; the toggles in the style key', () => {
+        const on = { boost: true, oil: true, soak: true }, off = { boost: false, oil: false, soak: false };
+        const S = (h, g) => ({ cluster: { style: 'large', size: 100, bright: 100, night: false }, hud: { style: h, size: 110, bright: 100, night: false, x: -80, y: 60, barX: 0, gauges: g } });
+        ['large', 'classic', 'bracket'].forEach((h) => {
+            const was = G.layersFor(cfg, 'hud', S(h, off)), now = G.layersFor(cfg, 'hud', S(h, on));
+            assert.deepStrictEqual(was.map((l) => l.role), HUD_ROLES[h]);
+            assert.deepStrictEqual(now.map((l) => l.role), HUD_ROLES[h].concat(['gaugesImg', 'gaugesFill']), h);
+            assert.deepStrictEqual(JSON.stringify(now.slice(0, was.length)), JSON.stringify(was), h + ': 0.4.6\'s layers unchanged');
+            const gi = now[was.length], gf = now[was.length + 1];
+            assert.deepStrictEqual([gi.z, gf.z, gi.target, gf.target, gi.style], [3, 4, 'hud', 'hud', h + '|b1o1s1']);
+            assert.ok(G.inside(gi.rect, 'hud') && G.inside(gf.rect, 'hud'));
+            assert.ok(gf.rect.x >= gi.rect.x && gf.rect.y >= gi.rect.y && gf.rect.x + gf.rect.w <= gi.rect.x + gi.rect.w && gf.rect.y + gf.rect.h <= gi.rect.y + gi.rect.h, 'the fill inside the image');
+        });
+        assert.deepStrictEqual(G.layersFor(cfg, 'hud', S('bar', on)).map((l) => l.role), ['slats']);
+        assert.deepStrictEqual(G.layersFor(cfg, 'cluster', S('large', on)).map((l) => l.role), ['slats'], 'the cluster alone: none');
+        assert.deepStrictEqual(G.layersFor(cfg, 'hud', S('large', { boost: false, oil: false, soak: true })).map((l) => l.role).slice(3), ['gaugesImg'], 'the mark alone: no fill');
+        assert.strictEqual(G.layersFor(cfg, 'hud', S('large', { boost: true, oil: false, soak: false }))[3].style, 'large|b1o0s0');
+    }],
+    ['0.4.7 memory: the gauges image is 160 KB or less at every size (91,808 bytes at 120 %), under the bracket image; the fill holds no pixels', () => {
+        const on = { boost: true, oil: true, soak: true };
+        cfg.sizeSteps.forEach((size) => {
+            const ls = G.layersFor(cfg, 'hud', { cluster: {}, hud: { style: 'large', size, x: 0, y: 0, barX: 0, gauges: on } });
+            const gi = ls.filter((l) => l.role === 'gaugesImg')[0].rect, bi = ls.filter((l) => l.role === 'bracketImg')[0].rect;
+            assert.ok(gi.w * gi.h * 4 <= 160 * 1024 && gi.w * gi.h < bi.w * bi.h, size + ': ' + gi.w + 'x' + gi.h);
+            if (size === 120) assert.strictEqual(gi.w * gi.h * 4, 91808);
+        });
+    }],
+    ['cluster styles unchanged by 0.4.7 (only the HUD bar stops drawing unlit slats): dim 0.2 / 0.13 / 0 / 0, no idle', () => {
+        assert.deepStrictEqual(cfg.clusterStyles, {
+            large: { palette: 'aaaaaaaacc', reds: 2, fill: 'inward', lean: 'mirror', perSide: 10, slat: 15.6, pitch: 18.6, inner: 36,
+                centre: 0, h: 82.8, shear: 29.81, cx: 960, cy: 175, glow: 30, dim: 0.2 },
+            classic: { palette: 'AAAAAAAACC', reds: 2, fill: 'inward', lean: 'mirror', perSide: 10, slat: 15, pitch: 18, inner: 30,
+                centre: 0, h: 46, shear: 22.08, cx: 960, cy: 175, glow: 0, dim: 0.13 },
+            row: { palette: 'yyyoor', reds: 1, fill: 'inward', lean: 'none', perSide: 6, slat: 25, pitch: 29, inner: 2,
+                centre: 0, h: 22, shear: 0, cx: 960, cy: 170, glow: 0, dim: 0 },
+            stock: { palette: 'yoC', reds: 1, fill: 'inward', lean: 'mirror', stage: true, perSide: 1, slat: 40, pitch: 40, inner: 205.3,
+                centre: 0, h: 92, shear: 50.6, cx: 960, cy: 185, glow: 14, dim: 0 },
+        });
+        assert.deepStrictEqual(L.DEFAULTS.clusterStyles, cfg.clusterStyles, 'logic.js DEFAULTS match config.js');
     }],
 ];
