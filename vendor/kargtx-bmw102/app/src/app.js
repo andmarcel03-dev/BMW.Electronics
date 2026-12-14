@@ -34,13 +34,17 @@ const STATE_NAME = 'ST_OnlineApps_BMW102XDrive';
 const C = { title: 'xdTitle', status: 'xdStatus', disable: 'xdDisable', probe: 'xdProbe', result: 'xdResult' };
 
 const STR = {
-    ready: 'Готов. Зажигание ВКЛ, двигатель заглушен, P, ручник.',
-    noLink: 'Нет диагностического канала МГУ (TASU).',
-    linking: 'Подключаю диагностический канал МГУ…',
-    working: 'Отправляю… не выключайте зажигание.',
-    probing: 'Определяю блок DSC/VIP…',
-    confirm: 'Нажмите «Отключить xDrive» ещё раз в течение 6 с',
-    hintG: 'Только G-кузов. Привод вернётся после перезапуска авто.',
+    readyStatus: 'Status: Ready',
+    readyDetail: 'Select Refresh Status',
+    noLinkStatus: 'Error: no TASU link',
+    noLinkDetail: 'Diagnostic channel unavailable',
+    linkingStatus: 'Status: Connecting...',
+    linkingDetail: 'Wait for MGU TASU',
+    workingStatus: 'Status: Working...',
+    workingDetail: 'Disabling xDrive...',
+    probingDetail: 'Checking ECU status...',
+    confirmStatus: 'Status: Confirm',
+    confirmDetail: 'Press Disable again within 6s',
     disable: 'Отключить xDrive',
     probe: 'Проверить связь'
 };
@@ -321,12 +325,15 @@ class XDriveApp extends OnlineApp {
             return;
         }
         this._busy = true;
-        this._xdNote = { ok: null, message: startText };
+        this._xdNote = { ok: null, status: STR.workingStatus, message: startText };
         this._render();
         this._linkTasu()
             .then(job)
-            .then((r) => { this._xdNote = r; this._trace(`result: ${r.ok ? 'OK' : 'FAIL'} ${r.message}`); })
-            .catch((e) => { this._xdNote = { ok: false, message: `${STR.noLink} ${e && e.message || e}` }; this._trace(`run failed: ${e && e.stack || e}`, 'warn'); })
+            .then((r) => { this._xdNote = r; this._trace(`result: ${r.ok ? 'OK' : 'FAIL'} ${r.status} | ${r.message}`); })
+            .catch((e) => {
+                this._xdNote = { ok: false, status: STR.noLinkStatus, message: STR.noLinkDetail };
+                this._trace(`run failed: ${e && e.stack || e}`, 'warn');
+            })
             .then(() => { this._busy = false; this._render(); });
     }
 
@@ -338,17 +345,17 @@ class XDriveApp extends OnlineApp {
         const now = Date.now();
         if (now > this._confirmUntil) {
             this._confirmUntil = now + CONFIRM_MS;
-            this._xdNote = { ok: null, message: STR.confirm };
+            this._xdNote = { ok: null, status: STR.confirmStatus, message: STR.confirmDetail };
             this._render();
             return;
         }
         this._confirmUntil = 0;
-        this._run(() => this._xdrive.disable(), STR.working);
+        this._run(() => this._xdrive.disable(), STR.workingDetail);
     }
 
     _doProbe() {
         this._confirmUntil = 0;
-        this._run(() => this._xdrive.identify(), STR.probing);
+        this._run(() => this._xdrive.identify(), STR.probingDetail);
     }
 
     /* ---- вывод ---- */
@@ -366,20 +373,22 @@ class XDriveApp extends OnlineApp {
         if (!this._visible || this._shutdownPromise || !this._state) {
             return;
         }
-        let status = STR.ready;
-        if (this._busy) {
-            status = STR.working;
+        let status = STR.readyStatus;
+        let detail = STR.readyDetail;
+        if (this._xdNote) {
+            status = this._xdNote.status || STR.readyStatus;
+            detail = this._xdNote.message || '';
         } else if (this._tasuStarting) {
-            status = STR.linking;
+            status = STR.linkingStatus;
+            detail = STR.linkingDetail;
         } else if (!this._tasu.p) {
-            status = STR.noLink + (this._tasu.error ? ' ' + this._tasu.error : '');
+            status = STR.noLinkStatus;
+            detail = STR.noLinkDetail;
         }
         this._write(C.status, status);
         this._write(C.disable, STR.disable);
         this._write(C.probe, STR.probe);
-        const n = this._xdNote;
-        const mark = n ? (n.ok === true ? '✓  ' : n.ok === false ? '✗  ' : '·  ') : '';
-        this._write(C.result, n ? mark + n.message : STR.hintG);
+        this._write(C.result, detail);
     }
 
     /* ---- остановка ---- */

@@ -1,5 +1,12 @@
 # BMW102 G-xDrive — изменения
 
+## 0.2.1
+- Сообщения статуса и ошибок переведены на формат sxDrive (как в `nav2/sxdrive`):
+  `Status: Ready` / `Select Refresh Status`, `Status: 2WD all good` / `RWD active`,
+  `Status: 4WD` / `xDrive active`, `Error: no ECU response` / `Enable Diagnostic Mode`,
+  `Error: execution failed` / `ECU rejected request`.
+- «Проверить связь» дополнительно читает текущее состояние привода (`22 DB E1` / `22 DB 2F`).
+
 ## 0.2.0
 - Команды идут через собственный диагностический транспорт МГУ — TASU
   (SOME/IP InternalTasu), как у приложений idrive7-apps; HSFZ-шлюз не нужен.

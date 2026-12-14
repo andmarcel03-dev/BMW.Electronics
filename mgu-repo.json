@@ -46,28 +46,49 @@
       ]
     },
     {
-      "id": "bmw102_flash",
+      "id": "cluster_themes",
       "kind": "app",
-      "path": "vendor/kargtx-bmw102/flash/apps/bmw102_flash",
+      "path": "vendor/kargtx-bmw102/apps/cluster_themes",
       "build": {
-        "python": "vendor/kargtx-bmw102/flash/kit/tools/build.py",
+        "python": "vendor/kargtx-bmw102/kit/tools/build.py",
         "args": [
-          "--language",
-          "ru",
           "{id}"
         ],
-        "sdk": "vendor/kargtx-bmw102/flash/oap-sdk",
-        "output": "vendor/kargtx-bmw102/flash/dist/{id}@{version}.tgz",
+        "sdk": "vendor/kargtx-bmw102/oap-sdk",
+        "output": "vendor/kargtx-bmw102/dist/{id}@{version}.tgz",
         "shared": [
-          "vendor/kargtx-bmw102/flash/kit"
+          "vendor/kargtx-bmw102/kit",
+          "vendor/kargtx-bmw102/shared"
         ]
       },
-      "title": "BMW102 · Flash",
-      "description": "Стробоскоп дальним светом и световое шоу — экран как у страницы Strobe в Ambient config (idrive7-apps), в стиле BMW102: полиция, 5 нажатий рычага дальнего за 10 с — старт, одно нажатие — стоп, без ограничения по времени. Нужны GPU renderer и Controller gate из idrive7-apps. Только частная территория.",
+      "title": "Cluster Themes",
+      "description": "Redraws the instrument cluster: GT3 race dash, M-style, M view, Vector (with a music panel), Sport, Minimal, Track, Drag, Rally, Retro 80s, Cruise, Dyno (BMW-coloured readout tiles) or Ribbon (with holiday editions), with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
       "uninstallable": true,
       "mguHmi": [
-        "ID7",
-        "ID8"
+        "ID7"
+      ]
+    },
+    {
+      "id": "idrive_hud_widgets",
+      "kind": "app",
+      "path": "vendor/kargtx-bmw102/apps/idrive_hud_widgets",
+      "build": {
+        "python": "vendor/kargtx-bmw102/kit/tools/build.py",
+        "args": [
+          "{id}"
+        ],
+        "sdk": "vendor/kargtx-bmw102/oap-sdk",
+        "output": "vendor/kargtx-bmw102/dist/{id}@{version}.tgz",
+        "shared": [
+          "vendor/kargtx-bmw102/kit",
+          "vendor/kargtx-bmw102/shared"
+        ]
+      },
+      "title": "HUD Widgets",
+      "description": "Gear, shift lights, boost, oil, coolant and intake temperatures, a G-meter, trip figures and the song playing on the windshield HUD, in Classic, M or Night themes",
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
       ]
     },
     {

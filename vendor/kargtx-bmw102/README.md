@@ -20,8 +20,9 @@ DSC 0x29 (`2E DB E1 00`) или, на G05 и др., VIP 0x39 (`2E DB 2F 00`).
 > В этом же источнике Store есть вторая плитка — **BMW102 · Контакты** (папка [`contacts/`](contacts/README.md)):
 > ремонт и обслуживание +7 965 925 6666 (@BMW102UFA), техподдержка приложений — Telegram @KARGTX.
 >
-> Ещё плитка — **BMW102 · Flash** ([`flash/`](flash/README.md)): стробоскоп дальним светом и световое шоу
-> через TASU, экран как у Ambient config, запуск и остановка рычагом дальнего.
+> Также перенесены приложения из [bimmer-lab/apps](https://github.com/bimmer-lab/apps) (для ID7, требуют `cluster-render` из `robertnisipeanu/idrive-apps`):
+> - **Cluster Themes** ([`apps/cluster_themes/`](apps/cluster_themes/README.md)) — темы приборной панели (GT3, M, M view, Vector, Sport, Dyno, Ribbon и др.).
+> - **HUD Widgets** ([`apps/idrive_hud_widgets/`](apps/idrive_hud_widgets/README.md)) — виджеты на проекцию HUD.
 
 ---
 

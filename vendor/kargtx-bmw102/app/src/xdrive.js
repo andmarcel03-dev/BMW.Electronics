@@ -69,7 +69,17 @@ class XDrive {
         });
     }
 
-    /** Только чтение: какой блок стоит и каким путём отключать. */
+    _readWithSession(ecu, did) {
+        return this._read(ecu, did).then((res) => {
+            if (res.ok || SESSION_NRC.indexOf(res.nrc) < 0) return res;
+            this.log('xdrive: read requires extended session 10 03');
+            return this.tasu.physical(ecu, 0x10, [0x03], 3000,
+                (u) => (u[0] === 0x50 && u[1] === 0x03) || (u[0] === 0x7F && u[1] === 0x10))
+                .then((ses) => (ses && ses[0] === 0x50 ? this._read(ecu, did) : res));
+        });
+    }
+
+    /** Только чтение: какой блок стоит, каким путём отключать и текущий статус 2WD/4WD. */
     identify() {
         this.reset();
         return this._read(DSC, DID_SGBD).then((sg) => {
@@ -86,16 +96,24 @@ class XDrive {
         }).then(() => {
             if (!this.path && this.dscIndex) this.path = 'dsc';
             if (!this.path) {
-                return { ok: false, message: 'Блок DSC (0x29) не ответил. Зажигание включено?' };
+                return { ok: false, status: 'Error: no ECU response', message: 'Enable Diagnostic Mode' };
             }
-            const known = this.path === 'vip' || DBE1_UNITS[this.dscIndex];
-            const unit = this.dscIndex && OTHER_UNITS[this.dscIndex] && this.path === 'dsc'
-                ? ' · ' + OTHER_UNITS[this.dscIndex] + ': эффект не гарантирован' : '';
-            return {
-                ok: true,
-                message: 'Связь есть: ' + this.unitName() + (known ? '' : ' (вариант не проверен)') + unit +
-                    (this.path === 'vip' && VIP_ENGINE_OFF.indexOf(this.vipIndex) >= 0 ? ' · двигатель должен быть заглушен' : '')
-            };
+            const vip = this.path === 'vip';
+            const known = vip || DBE1_UNITS[this.dscIndex];
+            const warn = this.dscIndex && OTHER_UNITS[this.dscIndex] && !vip ? ' (' + OTHER_UNITS[this.dscIndex] + ': unverified)' : '';
+            this.log('xdrive: unit ' + this.unitName() + (known ? '' : ' (unverified)') + warn);
+            return this._readWithSession(vip ? VIP : DSC, vip ? DID_VIP_LMV : DID_DSC_LMV).then((st) => {
+                this.log('xdrive: status = ' + (st.ok ? bytesHex(st.data) : 'NRC ' + (st.nrc != null ? hex(st.nrc) : 'none')));
+                if (st.ok && st.data && st.data.length > 0) {
+                    if (st.data[0] === 0x00) {
+                        return { ok: true, status: 'Status: 2WD all good', message: 'RWD active' };
+                    }
+                    if (st.data[0] === 0x01) {
+                        return { ok: true, status: 'Status: 4WD', message: 'xDrive active' };
+                    }
+                }
+                return { ok: true, status: 'Status: OK', message: 'Command completed' };
+            });
         });
     }
 
@@ -123,19 +141,22 @@ class XDrive {
                 return r;
             }).then((r) => {
                 if (r && r[0] === 0x6E) {
-                    return { ok: true, message: 'xDrive ОТКЛЮЧЁН (' + this.unitName() + '). Заводите двигатель, НЕ выключая зажигание. Вернётся после цикла зажигания.' };
+                    this.log('xdrive: disabled (' + this.unitName() + ')');
+                    return { ok: true, status: 'Status: 2WD all good', message: 'RWD active' };
                 }
                 if (r && r[0] === 'session') {
-                    return { ok: false, message: name + ' не открыл расширенную сессию' + (r[1] != null ? ' (NRC ' + hex(r[1]) + ')' : '') };
+                    this.log('xdrive: ' + name + ' session rejected' + (r[1] != null ? ' NRC ' + hex(r[1]) : ''));
+                    return { ok: false, status: 'Error: execution failed', message: 'ECU rejected request' };
                 }
                 if (r && r[0] === 0x7F) {
                     const why = vip && r[2] === 0x33 && VIP_ENGINE_OFF.indexOf(this.vipIndex) >= 0
-                        ? 'двигатель работает — заглушите, оставьте зажигание и повторите'
-                        : vip && r[2] === 0x33 ? 'нужен доступ: попробуйте режим диагностики (3× Start без тормоза)'
+                        ? 'engine running'
                         : NRC_TEXT[r[2]] || 'NRC ' + hex(r[2]);
-                    return { ok: false, message: name + ' отказал: ' + why };
+                    this.log('xdrive: ' + name + ' NRC ' + hex(r[2]) + ' (' + why + ')');
+                    return { ok: false, status: 'Error: execution failed', message: 'ECU rejected request' };
                 }
-                return { ok: false, message: 'Нет ответа от ' + name + (r ? ' (' + bytesHex(r) + ')' : '') };
+                this.log('xdrive: no response from ' + name + (r ? ' (' + bytesHex(r) + ')' : ''));
+                return { ok: false, status: 'Error: no ECU response', message: 'Enable Diagnostic Mode' };
             });
         });
     }
