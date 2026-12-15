@@ -80,6 +80,9 @@ def main():
             comps = list(manifest.get('components', []))
             if isinstance(manifest.get('apps'), dict):
                 comps += expand_apps_folder(tmp, manifest['apps'])
+            # Services listed in the separate "tools" block (the app's "requires" points at them).
+            for t in manifest.get('tools', []):
+                comps.append({'kind': 'tool', **t})
 
             dest = os.path.join(VENDOR, name)
             shutil.rmtree(dest, ignore_errors=True)

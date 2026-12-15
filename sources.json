@@ -3,6 +3,8 @@
     {"name": "kargtx-bmw102", "repo": "kargtx/MGU-BMW102", "branch": "main"},
     {"name": "sprnv4-mgu-apps", "repo": "SPRNV4/mgu-apps", "branch": "main"},
     {"name": "pinguinooo-idrive7-apps", "repo": "pinguinooo/idrive7-apps", "branch": "main"},
-    {"name": "sergshamiryan-gear-cluster", "repo": "sergshamiryan/mgu-gear-cluster", "branch": "main"}
+    {"name": "sergshamiryan-gear-cluster", "repo": "sergshamiryan/mgu-gear-cluster", "branch": "main"},
+    {"name": "bimmer-drive", "repo": "JackieZ123430/mgu-cn-marilykinson-glitch-bimmer-drive", "branch": "main",
+     "include": ["bimmer_drive", "bimmer-drive", "bimmer-drive-log"]}
   ]
 }
