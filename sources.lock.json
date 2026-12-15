@@ -18,5 +18,10 @@
     "repo": "sergshamiryan/mgu-gear-cluster",
     "branch": "main",
     "commit": "089f4bb0cb7e09afc210e7d9ec4dcec89f725209"
+  },
+  "bimmer-drive": {
+    "repo": "JackieZ123430/mgu-cn-marilykinson-glitch-bimmer-drive",
+    "branch": "main",
+    "commit": "3990f63bee2bc6a98563cdaf8f231cd39012d16f"
   }
 }

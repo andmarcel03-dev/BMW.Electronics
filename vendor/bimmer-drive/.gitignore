@@ -1,0 +1,8 @@
+dist/
+oap-sdk/
+native/build/
+node_modules/
+.DS_Store
+
+# firmware đã build (S3 gộp 16MB) - tự build theo firmware/vm-hud-esp32/README.md
+firmware/vm-hud-esp32/bin/
